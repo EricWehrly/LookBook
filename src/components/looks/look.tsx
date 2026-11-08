@@ -47,34 +47,50 @@ export default class Look extends Component<LookProps> implements LookModel {
     get storageKey() {
         return `${this._id}`;
     }
-    // <h2>{this.name}</h2>
-    // <h2 contentEditable="true" onInput={this.h2Edited.bind(this)}>{this.name || "Today's Look"}</h2>
-
     render() {
-        return <div>
-            <div className="look">
-            <EditText
-                name='textbox'
-                className='look-title'
-                value={this.name}
-                onChange={(e) => this.handleChange(e, this.state.setText)}
-                onSave={this.handleSave.bind(this)}
-            />
-                <Tags parentTypeName='look' parentId={this._id} />
-                <h3 title={LookOccurrence.Current?.photos?.length?.toString()}>Photos:</h3>            
-                <PhotoPicker />
-                <LookOccurrence look={this} />            
-                <h3>Products:</h3>
-                <Products look={this} />
+        return <div className="look page">
+            <div role="heading" aria-level={1} onClick={this.openNameEditor}>
+                <EditText
+                    name='textbox'
+                    className='look-title'
+                    inputClassName='look-title'
+                    value={this.name}
+                    showEditButton
+                    editButtonProps={{ 'aria-label': 'Edit name', title: 'Edit name' }}
+                    onChange={(e) => this.handleChange(e, this.state.setText)}
+                    onSave={this.handleSave.bind(this)}
+                />
             </div>
+            <Tags parentTypeName='look' parentId={this._id} />
+            <section className="section" aria-labelledby="look-photos-title">
+                <div className="section-header">
+                    <h2 className="section-title" id="look-photos-title">Photos</h2>
+                    <PhotoPicker />
+                </div>
+                <LookOccurrence look={this} />
+            </section>
+            <section className="section" aria-labelledby="look-products-title">
+                <Products look={this} headingId="look-products-title" />
+            </section>
         </div>
     }
 
-    handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>, setFn: { (value: React.SetStateAction<string>): void; (value: React.SetStateAction<string>): void; (value: React.SetStateAction<string>): void; (arg0: any): void; }) => {
+    // With showEditButton, react-edit-text only enters edit mode from its button, so a tap on the title text is forwarded to it.
+    openNameEditor = (e: React.MouseEvent<HTMLDivElement>) => {
+        if ((e.target as HTMLElement).classList.contains('look-title')) {
+            e.currentTarget.querySelector<HTMLButtonElement>('button[aria-label="Edit name"]')?.click();
+        }
+    };
+
+    handleChange =(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>, setFn: { (value: React.SetStateAction<string>): void; (value: React.SetStateAction<string>): void; (value: React.SetStateAction<string>): void; (arg0: any): void; }) => {
       if(setFn) setFn(e.target.value);
     };
 
     handleSave(props: onSaveProps) {
+        // A blank title would leave nothing to tap to edit it again.
+        if (!this.name?.trim()) {
+            this.setText(nameFromDate(this.created));
+        }
         this.save();
     }
 

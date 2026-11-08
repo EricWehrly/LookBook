@@ -1,30 +1,38 @@
+.lookOccurrence .photoGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-3);
+}
+
 .lookOccurrence .photoItem {
     position: relative;
-    display: inline-block;
 }
 
 .lookOccurrence .photo {
-    margin: 4px;
+    border-radius: var(--radius);
+    background-color: var(--surface-sunken);
     background-repeat: no-repeat;
     background-position: center;
+    background-size: cover;
 }
 
 .lookOccurrence .removePhoto {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 28px;
-    height: 28px;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
     border: none;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--overlay);
     color: #fff;
-    font-size: 18px;
+    font-size: 1.25rem;
     line-height: 1;
-    cursor: pointer;
 }
 
 .lookOccurrence .removePhoto:hover,
 .lookOccurrence .removePhoto:focus-visible {
-    background: rgba(180, 0, 0, 0.85);
+    background: #b3261e;
+    color: #fff;
 }

@@ -2,6 +2,17 @@ import React from 'react';
 import { fireEvent, render, screen, testUtils } from '../test-utils';
 import Tags from '../../components/tags/tags';
 
+const addTagInput = () => screen.getByRole('textbox', { name: 'Add tag' });
+
+const typeTag = (value: string, key: 'Enter' | 'blur' = 'Enter') => {
+  fireEvent.change(addTagInput(), { target: { value } });
+  if (key === 'Enter') {
+    fireEvent.keyDown(addTagInput(), { key: 'Enter' });
+  } else {
+    fireEvent.blur(addTagInput());
+  }
+};
+
 describe('Tags', () => {
   beforeEach(() => {
     testUtils.clearStorage();
@@ -11,12 +22,12 @@ describe('Tags', () => {
     jest.restoreAllMocks();
   });
 
-  test('renders the label and add control with no tags', () => {
+  test('renders an empty tag group with the add input and no chips', () => {
     const { container } = render(<Tags parentTypeName="look" parentId="p1" />);
 
-    expect(screen.getByText('Tags:')).toBeInTheDocument();
-    expect(screen.getByText('add tag')).toBeInTheDocument();
-    expect(container.querySelectorAll('.tag')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Tags' })).toBeInTheDocument();
+    expect(addTagInput()).toBeInTheDocument();
+    expect(container.querySelectorAll('.tag')).toHaveLength(0);
   });
 
   test('renders tags passed through props', () => {
@@ -57,7 +68,7 @@ describe('Tags', () => {
 
     const { container } = render(<Tags parentTypeName="look" parentId="p1" />);
 
-    expect(container.querySelectorAll('.tag')).toHaveLength(1);
+    expect(container.querySelectorAll('.tag')).toHaveLength(0);
   });
 
   test('ignores stored tags that are not a list, and drops non-string entries', () => {
@@ -65,41 +76,62 @@ describe('Tags', () => {
     testUtils.setMockStorageData('p2.tags', ['ok', 3, null]);
 
     const first = render(<Tags parentTypeName="look" parentId="p1" />);
-    expect(first.container.querySelectorAll('.tag')).toHaveLength(1);
+    expect(first.container.querySelectorAll('.tag')).toHaveLength(0);
     first.unmount();
 
     const second = render(<Tags parentTypeName="product" parentId="p2" />);
-    expect(second.container.querySelectorAll('.tag')).toHaveLength(2);
+    expect(second.container.querySelectorAll('.tag')).toHaveLength(1);
     expect(screen.getByText('ok')).toBeInTheDocument();
   });
 
-  test('clicking add tag shows and persists a tag', () => {
+  test('Enter adds the typed tag, persists it and clears the input', () => {
     render(<Tags parentTypeName="look" parentId="p1" />);
 
-    fireEvent.click(screen.getByText('add tag'));
+    typeTag('  evening  ');
 
-    expect(screen.getByText('test')).toBeInTheDocument();
-    expect(testUtils.getMockStorageData('p1.tags')).toEqual(['test']);
+    expect(screen.getByText('evening')).toBeInTheDocument();
+    expect(testUtils.getMockStorageData('p1.tags')).toEqual(['evening']);
+    expect(addTagInput()).toHaveValue('');
   });
 
-  test('adding a tag that already exists warns and changes nothing', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<Tags parentTypeName="look" parentId="p1" tags={['test']} />);
+  test('leaving the input commits a non-empty draft', () => {
+    render(<Tags parentTypeName="look" parentId="p1" />);
 
-    fireEvent.click(screen.getByText('add tag'));
+    typeTag('brunch', 'blur');
 
-    expect(warn).toHaveBeenCalledWith('exists.');
-    expect(screen.getAllByText('test')).toHaveLength(1);
+    expect(screen.getByText('brunch')).toBeInTheDocument();
+    expect(testUtils.getMockStorageData('p1.tags')).toEqual(['brunch']);
+  });
+
+  test('an empty or blank draft adds nothing', () => {
+    const { container } = render(<Tags parentTypeName="look" parentId="p1" />);
+
+    typeTag('   ');
+    typeTag('', 'blur');
+
+    expect(container.querySelectorAll('.tag')).toHaveLength(0);
     expect(testUtils.getMockStorageData('p1.tags')).toBeNull();
   });
 
-  test('does not log when adding a tag', () => {
-    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+  test('a duplicate tag is cleared from the input and changes nothing', () => {
+    render(<Tags parentTypeName="look" parentId="p1" tags={['evening']} />);
+
+    typeTag('evening');
+
+    expect(screen.getAllByText('evening')).toHaveLength(1);
+    expect(addTagInput()).toHaveValue('');
+    expect(testUtils.getMockStorageData('p1.tags')).toBeNull();
+  });
+
+  test('the remove button drops the tag and persists the change', () => {
+    testUtils.setMockStorageData('p1.tags', ['a', 'b']);
     render(<Tags parentTypeName="look" parentId="p1" />);
 
-    fireEvent.click(screen.getByText('add tag'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tag a' }));
 
-    expect(log).not.toHaveBeenCalled();
+    expect(screen.queryByText('a')).not.toBeInTheDocument();
+    expect(screen.getByText('b')).toBeInTheDocument();
+    expect(testUtils.getMockStorageData('p1.tags')).toEqual(['b']);
   });
 
   test('keeps the added tag on screen when storage rejects the write', () => {
@@ -109,8 +141,8 @@ describe('Tags', () => {
     });
     render(<Tags parentTypeName="look" parentId="p1" />);
 
-    fireEvent.click(screen.getByText('add tag'));
+    typeTag('kept');
 
-    expect(screen.getByText('test')).toBeInTheDocument();
+    expect(screen.getByText('kept')).toBeInTheDocument();
   });
 });

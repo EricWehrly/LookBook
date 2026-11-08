@@ -6,6 +6,7 @@ import {
     listPickedItems, pickerUriFor, waitForSelection
 } from "./pickerApi";
 import { getPhotoStore } from "./photoStore";
+import './photopicker.css';
 
 type Phase =
     | { name: 'idle' }
@@ -62,14 +63,14 @@ export default function PhotoPicker() {
 
     return <div className="photoPicker">
         {(phase.name === 'idle' || phase.name === 'error') &&
-            <button onClick={start}>Add photos from Google Photos</button>}
-        {phase.name === 'authorizing' && <span>Connecting to Google…</span>}
+            <button type="button" className="btn-primary" onClick={start}>Add photos from Google Photos</button>}
+        {phase.name === 'authorizing' && <span className="photoPicker-status" role="status">Connecting to Google…</span>}
         {phase.name === 'waiting' &&
-            <a href={phase.pickerUri} target="_blank" rel="noreferrer">
+            <a className="btn btn-primary" href={phase.pickerUri} target="_blank" rel="noreferrer">
                 Choose photos in Google Photos (opens a new tab)
             </a>}
         {phase.name === 'importing' &&
-            <span>Importing photo {phase.done + 1} of {phase.total}…</span>}
-        {phase.name === 'error' && <p role="alert">{phase.message}</p>}
+            <span className="photoPicker-status" role="status">Importing photo {phase.done + 1} of {phase.total}…</span>}
+        {phase.name === 'error' && <p role="alert" className="error-text">{phase.message}</p>}
     </div>;
 }

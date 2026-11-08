@@ -71,6 +71,34 @@ describe('barcode Result form', () => {
         expect(screen.getByLabelText('Barcode:')).toHaveValue('999');
     });
 
+    test('an unrecognized lookup moves focus to the name field', async () => {
+        mockLookup.mockResolvedValue({ name: UNRECOGNIZED_NAME, barcode: '999' });
+
+        renderResult('999');
+
+        await screen.findByText(/could not find this product/i);
+        expect(nameInput()).toHaveFocus();
+    });
+
+    test('a recognized lookup does not steal focus', async () => {
+        mockLookup.mockResolvedValue({ name: 'Face Cream', barcode: '123' });
+
+        renderResult('123');
+
+        await waitFor(() => expect(nameInput().value).toBe('Face Cream'));
+        expect(nameInput()).not.toHaveFocus();
+    });
+
+    test('autoFocusName focuses the name field on mount', () => {
+        render(
+            <MemoryRouter>
+                <Result result={{ code: '', format: 'manual' }} autoFocusName />
+            </MemoryRouter>
+        );
+
+        expect(nameInput()).toHaveFocus();
+    });
+
     test('does not overwrite a name the user typed while the lookup was in flight', async () => {
         let resolveLookup!: (value: any) => void;
         mockLookup.mockReturnValue(new Promise(resolve => { resolveLookup = resolve; }));

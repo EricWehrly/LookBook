@@ -2,7 +2,7 @@ import { Component } from "react";
 import Look from "./look";
 import './lookOccurrence.css';
 import { readJson, writeJson } from "../util/storage";
-import StoredPhoto from "../photos/storedPhoto";
+import StoredPhoto, { photoBoxStyle } from "../photos/storedPhoto";
 import { getPhotoStore } from "../photos/photoStore";
 
 // Photo.src values with this prefix point at a blob in the photo store; anything else is a remote URL.
@@ -98,8 +98,7 @@ export class LookOccurrence extends Component<LookOccurrenceProps, LookOccurrenc
                     width={photoWidth} height={photoHeight} />
                 : <div className="photo"
                     style={{
-                        width: `${photoWidth}px`,
-                        height: `${photoHeight}px`,
+                        ...photoBoxStyle(photoWidth, photoHeight),
                         backgroundImage: `url('${photo.src}=w${photoWidth}-h${photoHeight}')`
                     }} />}
             <button type="button" className="removePhoto" aria-label="Remove photo"
@@ -107,7 +106,9 @@ export class LookOccurrence extends Component<LookOccurrenceProps, LookOccurrenc
         </div>);
 
         return <div className="lookOccurrence">
-            {photos}
+            {photos.length === 0
+                ? <p className="empty">No photos yet</p>
+                : <div className="photoGrid">{photos}</div>}
         </div>
     }
 }

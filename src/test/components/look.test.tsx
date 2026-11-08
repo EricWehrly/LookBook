@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, testUtils } from '../test-utils';
+import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, testUtils } from '../test-utils';
 import Look from '../../components/looks/look';
 import { GetLook, GetLooks } from '../../components/looks/looks';
 import { nameFromDate } from '../../components/looks/lookName';
@@ -185,6 +186,54 @@ describe('Look Component', () => {
       // Note: state.name won't be updated because setState isn't working 
       // in this unmounted component context, which is expected behavior
       // In a real React context, the state would be updated
+    });
+  });
+
+  describe('Renaming in place', () => {
+    const created = new Date('2020-03-04T12:00:00');
+    const renderLook = () => render(<MemoryRouter><Look name="Brunch" created={created} /></MemoryRouter>);
+
+    test('clicking the title text opens the name editor', () => {
+      renderLook();
+
+      fireEvent.click(screen.getByText('Brunch'));
+
+      expect(screen.getByDisplayValue('Brunch')).toBeInTheDocument();
+    });
+
+    test('the edit button opens the name editor, and Enter saves the new name', () => {
+      const { container } = renderLook();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit name' }));
+      const input = screen.getByDisplayValue('Brunch');
+      fireEvent.change(input, { target: { value: 'Dinner' } });
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+
+      expect(container.querySelector('.look-title')).toHaveTextContent('Dinner');
+      const id = Look.Current.id;
+      expect(GetLook(id)?.name).toBe('Dinner');
+    });
+
+    test('saving a blank name falls back to the date-based name', () => {
+      renderLook();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit name' }));
+      const input = screen.getByDisplayValue('Brunch');
+      fireEvent.change(input, { target: { value: '   ' } });
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+
+      expect(Look.Current.name).toBe(nameFromDate(created));
+      expect(GetLook(Look.Current.id)?.name).toBe(nameFromDate(created));
+    });
+
+    test('shows headings and empty states for photos and products', () => {
+      renderLook();
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Brunch');
+      expect(screen.getByRole('heading', { name: 'Photos' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Products' })).toBeInTheDocument();
+      expect(screen.getByText('No photos yet')).toBeInTheDocument();
+      expect(screen.getByText('No products yet')).toBeInTheDocument();
     });
   });
 

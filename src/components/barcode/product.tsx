@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { productLookup, UNRECOGNIZED_NAME } from '../products/productLookup';
 import { ProductType, isHttpUrl } from '../products/productModel';
@@ -9,12 +9,15 @@ interface ResultProps {
   result: {
     code: string;
     format: string;
-  }
+  };
+  // Focus the name field on mount, for forms the user is about to type into.
+  autoFocusName?: boolean;
 }
 
 type Notice = 'catalog' | 'unrecognized' | null;
 
-const Result: React.FC<ResultProps> = ({ result }) => {
+const Result: React.FC<ResultProps> = ({ result, autoFocusName }) => {
+  const nameRef = useRef<HTMLInputElement>(null);
   const [barcode, setBarcode] = useState(result.code);
   const [name, setName] = useState('');
   const [type, setType] = useState<ProductType>(ProductType.Other);
@@ -63,6 +66,11 @@ const Result: React.FC<ResultProps> = ({ result }) => {
     return () => { cancelled = true; };
   }, [result.code, result.format]);
 
+  // The name is the only field a failed lookup leaves for the user to fill in.
+  useEffect(() => {
+    if (autoFocusName || notice === 'unrecognized') nameRef.current?.focus();
+  }, [autoFocusName, notice]);
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -92,10 +100,10 @@ const Result: React.FC<ResultProps> = ({ result }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      {notice === 'catalog' && <p>This product is already in your catalog. Saving will update it.</p>}
-      {notice === 'unrecognized' && <p>We could not find this product. Please enter its details.</p>}
-      <div>
+    <form className="productForm" onSubmit={handleSubmit} noValidate>
+      {notice === 'catalog' && <p className="notice">This product is already in your catalog. Saving will update it.</p>}
+      {notice === 'unrecognized' && <p className="notice">We could not find this product. Please enter its details.</p>}
+      <div className="field">
         <label htmlFor={`${uid}-barcode`}>Barcode:</label>
         <input
           id={`${uid}-barcode`}
@@ -103,17 +111,19 @@ const Result: React.FC<ResultProps> = ({ result }) => {
           onChange={(e) => setBarcode(e.target.value)}
         />
       </div>
-      <div>
+      <div className="field">
         <label htmlFor={`${uid}-name`}>Name:</label>
         <input
           id={`${uid}-name`}
+          ref={nameRef}
+          autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
           aria-invalid={errors.some(error => error.startsWith('Name'))}
         />
       </div>
-      <div>
+      <div className="field">
         <label htmlFor={`${uid}-type`}>Type:</label>
         <select id={`${uid}-type`} value={type} onChange={(e) => setType(e.target.value as ProductType)}>
           {Object.values(ProductType).map(productType => (
@@ -121,7 +131,7 @@ const Result: React.FC<ResultProps> = ({ result }) => {
           ))}
         </select>
       </div>
-      <div>
+      <div className="field">
         <label htmlFor={`${uid}-src`}>Source URL:</label>
         <input
           id={`${uid}-src`}
@@ -129,7 +139,7 @@ const Result: React.FC<ResultProps> = ({ result }) => {
           onChange={(e) => setSrc(e.target.value)}
         />
       </div>
-      <div>
+      <div className="field">
         <label htmlFor={`${uid}-previewImageUrl`}>Preview Image URL:</label>
         <input
           id={`${uid}-previewImageUrl`}
@@ -138,11 +148,11 @@ const Result: React.FC<ResultProps> = ({ result }) => {
         />
       </div>
       {errors.length > 0 && (
-        <div role="alert">
+        <div role="alert" className="error-text">
           {errors.map(error => <p key={error}>{error}</p>)}
         </div>
       )}
-      <button type="submit">Save product</button>
+      <button type="submit" className="btn-primary">Save product</button>
     </form>
   );
 };

@@ -166,14 +166,21 @@ describe('LookOccurrence', () => {
   });
 
   describe('rendering', () => {
+    test('shows an empty state instead of an empty grid when there are no photos', () => {
+      const { container } = mount(look);
+
+      expect(container).toHaveTextContent('No photos yet');
+      expect(container.querySelector('.photoGrid')).toBeNull();
+    });
+
     test('sizes photos 240x240 by default', () => {
       testUtils.setMockStorageData(`${look.id}.${look.created}.photos`, [{ id: 'p', src: 'http://img/p' }]);
 
       const { container } = mount(look);
 
       const photo = container.querySelector('.photo') as HTMLElement;
-      expect(photo.style.width).toBe('240px');
-      expect(photo.style.height).toBe('240px');
+      expect(photo.style.width).toBe('100%');
+      expect(photo.style.maxWidth).toBe('240px');
       expect(photo.style.backgroundImage).toContain('http://img/p=w240-h240');
     });
 
@@ -183,8 +190,7 @@ describe('LookOccurrence', () => {
       const { container } = mount(look, { photoWidth: 100, photoHeight: 150 });
 
       const photo = container.querySelector('.photo') as HTMLElement;
-      expect(photo.style.width).toBe('100px');
-      expect(photo.style.height).toBe('150px');
+      expect(photo.style.maxWidth).toBe('100px');
       expect(photo.style.backgroundImage).toContain('http://img/p=w100-h150');
     });
   });

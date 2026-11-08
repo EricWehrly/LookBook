@@ -15,9 +15,9 @@ describe('App Component', () => {
     
     // Check that main app elements are present
     expect(screen.getByText(/Today's Look/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tags:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Photos:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Products:/i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Tags' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Photos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Products' })).toBeInTheDocument();
   });
 
   test('displays current date-based look by default', () => {

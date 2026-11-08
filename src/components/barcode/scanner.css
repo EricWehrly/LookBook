@@ -1,15 +1,99 @@
+.backLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.scannerTitle {
+    margin-bottom: var(--space-4);
+    font-size: 1.75rem;
+}
+
+.scannerStatus {
+    color: var(--text-muted);
+}
+
 .scannerRef {
     position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #000;
+}
+
+.scannerRefIdle {
+    display: none;
+}
+
+/* Quagga sizes the video and overlay canvas itself; both are scaled to the column together so the overlay stays aligned. */
+.scannerRef video,
+.scannerRef canvas {
+    display: block;
+    width: 100%;
+    height: auto;
 }
 
 .drawingBuffer {
     position: absolute;
-    top: 0px;
+    top: 0;
+    left: 0;
+}
+
+.scannerControls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.scannerControls select {
+    flex: 1 1 100%;
+}
+
+.scannerResultsTitle {
+    margin: var(--space-5) 0 var(--space-3);
 }
 
 ul.results {
-    display: inline-block; /* Makes the ul only as wide as its longest li */
-    padding: 0; /* Adjust padding as needed */
-    margin: 0; /* Adjust margin as needed */
-    margin-bottom: 1em;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+ul.results > li {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.productForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.productForm .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.productForm .notice {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+}
+
+.productForm p {
+    margin: 0;
+}
+
+.productForm button[type="submit"] {
+    align-self: stretch;
 }
