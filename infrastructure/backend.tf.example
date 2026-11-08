@@ -1,0 +1,19 @@
+# INACTIVE. Terraform ignores this file because of the .example extension.
+#
+# Rename to backend.tf ONLY after the shared state bucket exists (created from
+# the wehrly.com repo's state-bucket/ module), then run
+# `terraform init -migrate-state`. See README.md in this directory.
+#
+# Do not activate it before the bucket exists: `terraform init` would fail.
+
+terraform {
+  required_version = ">= 1.11" # native S3 locking (use_lockfile)
+
+  backend "s3" {
+    bucket       = "wehrly-terraform-state-428933486948"
+    key          = "lookbook/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
