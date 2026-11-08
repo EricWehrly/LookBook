@@ -3,12 +3,15 @@ import ProductModel, { isHttpUrl } from "./productModel";
 import { getLookProducts, removeProductFromLook } from "./productStore";
 import { useNavigate } from 'react-router-dom';
 import React from "react";
+import './products.css';
 
 interface ProductsProps {
     look: Look;
+    // Id of the heading, so the surrounding section can be labelled by it.
+    headingId?: string;
 }
 
-function Products({ look }: ProductsProps) {
+function Products({ look, headingId }: ProductsProps) {
     const lookId = look.id;
     const [products, setProducts] = React.useState<ProductModel[]>(() => getLookProducts(lookId));
     const navigate = useNavigate();
@@ -29,24 +32,34 @@ function Products({ look }: ProductsProps) {
     };
 
     const productsElements = products.map(product =>
-        <div key={product.id} className="product">
-            {isHttpUrl(product.previewImageUrl) &&
-                <img src={product.previewImageUrl} alt={product.name} style={{ maxWidth: '64px', maxHeight: '64px' }} />}
-            <div className="product-name">{product.name}</div>
-            {product.type && <div className="product-type">{product.type}</div>}
-            {product.barcode && <div className="product-barcode">{product.barcode}</div>}
-            {isHttpUrl(product.src) &&
-                <a href={product.src} target="_blank" rel="noopener noreferrer">View product</a>}
-            <button type="button" onClick={() => removeProduct(product)} aria-label={`Remove ${product.name}`}>
+        <li key={product.id} className="product">
+            {isHttpUrl(product.previewImageUrl)
+                ? <img className="product-image" src={product.previewImageUrl} alt={product.name} />
+                : <div className="product-image product-image-placeholder" aria-hidden="true" />}
+            <div className="product-details">
+                <div className="product-name">{product.name}</div>
+                <div className="product-meta">
+                    {product.type && <span className="product-type">{product.type}</span>}
+                    {product.barcode && <span className="product-barcode">{product.barcode}</span>}
+                    {isHttpUrl(product.src) &&
+                        <a href={product.src} target="_blank" rel="noopener noreferrer">View product</a>}
+                </div>
+            </div>
+            <button type="button" className="btn-quiet" onClick={() => removeProduct(product)} aria-label={`Remove ${product.name}`}>
                 Remove
             </button>
-        </div>
+        </li>
     );
 
     return (
-        <div>
-            {productsElements}
-            <button onClick={navigateToNewProduct}>Add new product</button>
+        <div className="products">
+            <div className="section-header">
+                <h2 className="section-title" id={headingId}>Products</h2>
+                <button type="button" onClick={navigateToNewProduct}>Add new product</button>
+            </div>
+            {products.length === 0
+                ? <p className="empty">No products yet</p>
+                : <ul className="product-list">{productsElements}</ul>}
         </div>
     );
 }

@@ -1,0 +1,64 @@
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 2rem;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.tag .tag-remove {
+    min-height: 1.75rem;
+    min-width: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.tag .tag-remove:hover {
+    background: var(--surface);
+    border-color: transparent;
+    color: var(--danger);
+}
+
+.tag-input {
+    width: 8.5rem;
+    min-height: 2rem;
+    padding: 0 var(--space-3);
+    border-style: dashed;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-size: 1rem;
+}
+
+.tag-input:focus {
+    border-style: solid;
+    border-color: var(--accent);
+}
+
+@media (pointer: coarse) {
+    .tag,
+    .tag-input {
+        min-height: var(--tap);
+    }
+
+    .tag .tag-remove {
+        min-height: 2.25rem;
+        min-width: 2.25rem;
+    }
+}

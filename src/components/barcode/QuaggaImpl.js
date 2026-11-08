@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Quagga from '@ericblade/quagga2';
 import Scanner from './scanner';
 import Result from './product';
+import { Link, useSearchParams } from 'react-router-dom';
 
 // (for now, this is a straight rip from )
 // https://github.com/ericblade/quagga2-react-example
@@ -16,6 +17,8 @@ const QuaggaImpl = () => {
     const [torchOn, setTorch] = useState(false); // toggleable state for "should torch be on"
     const [manualEntry, setManualEntry] = useState(false); // user chose to type the product in instead of scanning
     const scannerRef = useRef(null); // reference to the scanner element in the DOM
+    const [searchParams] = useSearchParams();
+    const lookId = searchParams.get('look');
 
     // at start, we need to get a list of the available cameras.  We can do that with Quagga.CameraAccess.enumerateVideoDevices.
     // HOWEVER, Android will not allow enumeration to occur unless the user has granted camera permissions to the app/page.
@@ -41,7 +44,11 @@ const QuaggaImpl = () => {
         enableCamera()
         .then(disableCamera)
         .then(enumerateCameras)
-        .then((cameras) => setCameras(cameras))
+        .then((cameras) => {
+            setCameras(cameras);
+            // Permission is granted by now, so start looking for a barcode without another tap.
+            if (cameras.length > 0) setScanning(true);
+        })
         .then(() => Quagga.CameraAccess.disableTorch()) // disable torch at start, in case it was enabled before and we hot-reloaded
         .catch((err) => setCameraError(err));
 
@@ -76,39 +83,39 @@ const QuaggaImpl = () => {
     };
 
     return (
-        <div>
-            {cameraError ? <p role="alert">Could not start the camera ({String(cameraError.message || cameraError)}). Check camera permissions, or enter the product manually below.</p> : null}
-            {cameras.length === 0 ? (cameraError ? null : <p>Enumerating Cameras, browser may be prompting for permissions beforehand</p>) :
-                <form>
-                    <select onChange={(event) => setCameraId(event.target.value)}>
+        <div className="page scannerPage">
+            <Link className="backLink" to={lookId ? `/looks/${encodeURIComponent(lookId)}` : '/'}>&larr; Back to look</Link>
+            <h1 className="scannerTitle">Add a product</h1>
+            {cameraError ? <p role="alert" className="error-text">Could not start the camera ({String(cameraError.message || cameraError)}). Check camera permissions, or enter the product manually below.</p> : null}
+            {cameras.length === 0 && !cameraError ? <p className="scannerStatus" role="status">Enumerating Cameras, browser may be prompting for permissions beforehand</p> : null}
+
+            {/* Quagga adopts the canvas.drawingBuffer inside its target, so the canvas has to stay mounted while scanning is off. */}
+            <div ref={scannerRef} className={scanning ? 'scannerRef' : 'scannerRef scannerRefIdle'}>
+                <canvas className="drawingBuffer" width="640" height="480" />
+                {scanning ? <Scanner scannerRef={scannerRef} cameraId={cameraId} facingMode="environment" onDetected={handleDetected} /> : null}
+            </div>
+
+            <div className="scannerControls">
+                {cameras.length > 0 ? (
+                    <select aria-label="Camera" onChange={(event) => setCameraId(event.target.value)}>
                         {cameras.map((camera) => (
                             <option key={camera.deviceId} value={camera.deviceId}>
                                 {camera.label || camera.deviceId}
                             </option>
                         ))}
                     </select>
-                </form>
-            }
-            <button onClick={onTorchClick}>{torchOn ? 'Disable Torch' : 'Enable Torch'}</button>
-            <button onClick={() => setScanning(!scanning) }>{scanning ? 'Stop' : 'Start'}</button>
-            <button onClick={() => setManualEntry(!manualEntry)}>{manualEntry ? 'Cancel manual entry' : 'Enter product manually'}</button>
-            <h3>Results:</h3>
-            <ul className="results">
-                {results.length === 0 && !manualEntry ? <span>None so far...</span> : null}
-                {results.map((result) => (<li key={result.code}><Result result={result} /></li>))}
-                {manualEntry ? <li key="manual-entry"><Result result={{ code: '', format: 'manual' }} /></li> : null}
-            </ul>
-            
-            <div ref={scannerRef} className="scannerRef">
-                {/* <video style={{ width: window.innerWidth, height: 480, border: '3px solid orange' }}/> */}
-                <canvas className="drawingBuffer" style={{
-                    // left: '0px',
-                    // height: '100%',
-                    // width: '100%',
-                    border: '3px solid green',
-                }} width="640" height="480" />
-                {scanning ? <Scanner scannerRef={scannerRef} cameraId={cameraId} onDetected={handleDetected} /> : null}
+                ) : null}
+                <button type="button" className={scanning ? undefined : 'btn-primary'} onClick={() => setScanning(!scanning)}>{scanning ? 'Stop' : 'Start'}</button>
+                <button type="button" onClick={onTorchClick}>{torchOn ? 'Disable Torch' : 'Enable Torch'}</button>
+                <button type="button" onClick={() => setManualEntry(!manualEntry)}>{manualEntry ? 'Cancel manual entry' : 'Enter product manually'}</button>
             </div>
+
+            <h2 className="section-title scannerResultsTitle">Results</h2>
+            {results.length === 0 && !manualEntry ? <p className="empty">None so far...</p> : null}
+            <ul className="results">
+                {results.map((result) => (<li key={result.code}><Result result={result} /></li>))}
+                {manualEntry ? <li key="manual-entry"><Result result={{ code: '', format: 'manual' }} autoFocusName /></li> : null}
+            </ul>
         </div>
     );
 };

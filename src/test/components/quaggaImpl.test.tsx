@@ -77,18 +77,55 @@ describe('QuaggaImpl (barcode scanner page)', () => {
         expect(screen.queryByRole('button', { name: /save product/i })).not.toBeInTheDocument();
     });
 
-    test('start toggles the scanner and a detected code shows a product form once', async () => {
+    test('starts scanning on its own once cameras are available, and a detected code shows a product form once', async () => {
         renderImpl();
         await screen.findByRole('option', { name: 'Front camera' });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+        expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
         fireEvent.click(await screen.findByText('detect-4006381333931'));
         fireEvent.click(screen.getByText('detect-again'));
 
         await waitFor(() => expect(screen.getByLabelText('Name:')).toHaveValue('Eyeliner'));
         expect(screen.getAllByRole('button', { name: /save product/i })).toHaveLength(1);
         expect(mockLookup).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    });
+
+    test('stop and start toggle the scanner', async () => {
+        renderImpl();
+        await screen.findByRole('option', { name: 'Front camera' });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+        expect(screen.queryByText('detect-4006381333931')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+        expect(screen.getByText('detect-4006381333931')).toBeInTheDocument();
+    });
+
+    test('does not start scanning when no camera is found', async () => {
+        camera.enumerateVideoDevices.mockResolvedValue([] as any);
+        renderImpl();
+
+        await waitFor(() => expect(camera.disableTorch).toHaveBeenCalled());
+        expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+        expect(screen.queryByText('detect-4006381333931')).not.toBeInTheDocument();
+    });
+
+    test('links back to the look the product is being added to', async () => {
+        render(
+            <MemoryRouter initialEntries={['/product?look=abc%20123']}>
+                <QuaggaImpl />
+            </MemoryRouter>
+        );
+
+        expect(screen.getByRole('link', { name: /back to look/i })).toHaveAttribute('href', '/looks/abc%20123');
+        await screen.findByRole('option', { name: 'Front camera' });
+    });
+
+    test('the back link goes home when no look is given', async () => {
+        renderImpl();
+
+        expect(screen.getByRole('link', { name: /back to look/i })).toHaveAttribute('href', '/');
+        await screen.findByRole('option', { name: 'Front camera' });
     });
 
     test('shows the camera error and still allows manual entry', async () => {
@@ -101,6 +138,7 @@ describe('QuaggaImpl (barcode scanner page)', () => {
         fireEvent.click(screen.getByRole('button', { name: /enter product manually/i }));
 
         expect(screen.getByLabelText('Name:')).toHaveValue('');
+        expect(screen.getByLabelText('Name:')).toHaveFocus();
         expect(screen.getByRole('button', { name: /save product/i })).toBeInTheDocument();
         expect(mockLookup).not.toHaveBeenCalled();
     });

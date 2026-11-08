@@ -7,6 +7,11 @@ interface StoredPhotoProps {
     height: number;
 }
 
+/** width/height are the requested size; the tile scales down to its grid cell and keeps their aspect ratio. */
+export function photoBoxStyle(width: number, height: number): React.CSSProperties {
+    return { width: '100%', maxWidth: `${width}px`, aspectRatio: `${width} / ${height}` };
+}
+
 /** Renders a photo previously saved by PhotoPicker, resolving its blob from the photo store. */
 export default function StoredPhoto({ id, width, height }: StoredPhotoProps) {
     const [url, setUrl] = useState<string | null>(null);
@@ -29,8 +34,7 @@ export default function StoredPhoto({ id, width, height }: StoredPhotoProps) {
 
     return <div className="photo" data-photo-id={id}
         style={{
-            width: `${width}px`,
-            height: `${height}px`,
+            ...photoBoxStyle(width, height),
             backgroundImage: url ? `url('${url}')` : undefined,
             backgroundSize: 'cover'
         }} />;
