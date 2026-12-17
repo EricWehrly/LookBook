@@ -20,7 +20,7 @@ resource "aws_lambda_function" "upc_lookup" {
   s3_bucket = aws_s3_bucket.lookbook_bucket.id
   s3_key    = aws_s3_object.lambda_upc.key
 
-  runtime = "nodejs24.x"
+  runtime = "nodejs26.x"
   handler = "lambda.handler"
 
   source_code_hash = data.archive_file.lambda_upc.output_base64sha256

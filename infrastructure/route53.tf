@@ -1,5 +1,15 @@
-resource "aws_route53_zone" "main" {
+# The wehrly.com zone is shared; the wehrly.com repo's Terraform owns it.
+data "aws_route53_zone" "main" {
   name = "wehrly.com"
+}
+
+# Drops the zone from this state without destroying it. Removable once applied.
+removed {
+  from = aws_route53_zone.main
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "aws_acm_certificate" "wehrly_cert" {
@@ -39,7 +49,7 @@ resource "aws_api_gateway_base_path_mapping" "lookbook_prod_mapping" {
 resource "aws_route53_record" "gateway_record" {
   name    = aws_api_gateway_domain_name.gateway_domain.domain_name
   type    = "A"
-  zone_id = aws_route53_zone.main.id
+  zone_id = data.aws_route53_zone.main.zone_id
 
   alias {
     evaluate_target_health = true
